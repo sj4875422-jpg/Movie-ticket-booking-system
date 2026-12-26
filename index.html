@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie Ticket Booking</title>
+<style>
+:root{--bg:#10131d;--panel:#191f2d;--panel2:#20283a;--accent:#f04462;--accent2:#ffb347;--text:#f7f7fb;--muted:#aab2c5;--line:#30394d}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#10131d,#171c2b);color:var(--text)}
+header{padding:24px max(5%,calc((100% - 1100px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:#111621;border-bottom:1px solid var(--line)}
+.logo{font-size:25px;font-weight:800}.logo span{color:var(--accent)}nav{display:flex;gap:9px;flex-wrap:wrap}
+button{border:0;border-radius:9px;padding:11px 16px;background:var(--accent);color:white;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.1)}button.secondary{background:var(--panel2);border:1px solid var(--line)}button:disabled{opacity:.4;cursor:not-allowed}
+main{max-width:1100px;margin:28px auto;padding:0 18px}.hero{padding:30px;border-radius:18px;background:linear-gradient(110deg,#3a1830,#222d48);margin-bottom:28px}.hero h1{font-size:clamp(28px,5vw,44px);margin:0 0 10px}.hero p{color:#e1d9e5;margin:0}
+h2{margin:26px 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}.movie{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.poster{height:155px;display:flex;align-items:center;justify-content:center;font-size:54px;background:linear-gradient(135deg,#4a263f,#283b5b)}.movie-info{padding:15px}.movie-info h3{margin:0 0 8px}.muted{color:var(--muted);font-size:14px;line-height:1.5}.tag{display:inline-block;background:#30394d;color:#ffd9df;padding:5px 8px;border-radius:20px;font-size:12px;margin:3px 3px 10px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin:18px 0}.row{display:flex;gap:14px;flex-wrap:wrap;align-items:end}.field{flex:1;min-width:180px}label{display:block;margin:0 0 7px;font-weight:700}input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #46516a;background:#101622;color:white;font-size:15px}
+.hidden{display:none!important}.screen{height:12px;background:#d7dce8;width:65%;margin:16px auto 24px;border-radius:50%;box-shadow:0 5px 18px #ffffff30}.seat-legend{display:flex;gap:16px;justify-content:center;color:var(--muted);font-size:13px}.dot{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:5px;vertical-align:middle;background:#46516a}.dot.selected{background:var(--accent)}.dot.booked{background:#697386}
+.seats{display:grid;grid-template-columns:repeat(8,minmax(25px,1fr));gap:9px;max-width:480px;margin:20px auto}.seat{padding:9px 2px;background:#46516a;border-radius:6px;font-size:12px}.seat.selected{background:var(--accent)}.seat.booked{background:#697386;cursor:not-allowed}
+.summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;background:#111722;border-radius:9px;margin:14px 0}.booking{border-left:4px solid var(--accent);padding:12px 15px;background:#111722;border-radius:8px;margin:12px 0}
+footer{text-align:center;color:var(--muted);padding:30px 15px;border-top:1px solid var(--line);margin-top:40px;font-size:13px}
+@media(max-width:600px){header{padding:18px}nav button{padding:9px 11px}.hero{padding:22px}.panel{padding:15px}.seats{gap:6px}}
+</style>
+</head>
+<body>
+<header><div class="logo">CINE<span>BOOK</span></div><nav>
+<button class="secondary" onclick="showSection('movies')">Movies</button>
+<button class="secondary" onclick="showSection('booking')">Book Tickets</button>
+<button class="secondary" onclick="showSection('history')">My Bookings</button>
+</nav></header>
+<main>
+<section class="hero"><h1>Big stories. Big screen.</h1><p>Choose a movie, select your show and reserve your seats in a few simple steps.</p></section>
+<section id="movies">
+<h2>Now Showing</h2><div class="grid" id="movieGrid"></div>
+</section>
+<section id="booking" class="hidden">
+<h2>Book your tickets</h2>
+<div class="panel">
+<div class="row">
+<div class="field"><label for="movieSelect">Choose movie</label><select id="movieSelect" onchange="updateSummary()"></select></div>
+<div class="field"><label for="dateSelect">Show date</label><input type="date" id="dateSelect" onchange="updateSummary()"></div>
+<div class="field"><label for="timeSelect">Show time</label><select id="timeSelect" onchange="updateSummary()"><option>10:00 AM</option><option>1:30 PM</option><option>5:00 PM</option><option>8:30 PM</option></select></div>
+</div>
+<p class="muted">Select available seats below. Grey seats are already booked for the selected show.</p>
+<div class="screen"></div><div class="seats" id="seatGrid"></div>
+<div class="seat-legend"><span><i class="dot"></i>Available</span><span><i class="dot selected"></i>Selected</span><span><i class="dot booked"></i>Booked</span></div>
+<div class="summary"><span id="selectedText">0 seats selected</span><strong id="totalText">Total: ₹0</strong></div>
+<div class="row"><div class="field"><label for="customerName">Your name</label><input id="customerName" placeholder="Enter your full name"></div><div class="field"><label for="customerEmail">Email</label><input id="customerEmail" type="email" placeholder="Enter your email"></div><button onclick="confirmBooking()">Confirm Booking</button></div>
+</div>
+</section>
+<section id="history" class="hidden"><h2>My Bookings</h2><div id="bookingHistory" class="panel">No bookings yet.</div></section>
+</main>
+<footer>© 2026 CINEBOOK · Educational demonstration project. No real payment is collected.</footer>
+<script>
+const movies=[
+{id:'m1',title:'The Last Horizon',genre:'Sci-Fi / Adventure',duration:'2h 18m',rating:'U/A',price:180,emoji:'🚀',desc:'A thrilling journey beyond the stars.'},
+{id:'m2',title:'City of Dreams',genre:'Drama / Romance',duration:'2h 05m',rating:'U/A',price:160,emoji:'🌆',desc:'Two lives meet in a city full of possibilities.'},
+{id:'m3',title:'The Hidden Case',genre:'Mystery / Thriller',duration:'2h 12m',rating:'A',price:200,emoji:'🕵️',desc:'Every clue leads to a bigger mystery.'},
+{id:'m4',title:'Laugh Out Loud',genre:'Comedy',duration:'1h 52m',rating:'U',price:150,emoji:'😂',desc:'A feel-good comedy for everyone.'}
+];
+let selectedSeats=[];
+const $=id=>document.getElementById(id);
+function getBookings(){return JSON.parse(localStorage.getItem('cinebookBookings')||'[]')}
+function saveBookings(items){localStorage.setItem('cinebookBookings',JSON.stringify(items))}
+function showSection(name){['movies','booking','history'].forEach(id=>$(id).classList.toggle('hidden',id!==name));if(name==='history')renderHistory();if(name==='booking')renderSeats();window.scrollTo({top:0,behavior:'smooth'})}
+function renderMovies(){
+$('movieGrid').innerHTML=movies.map(m=>`<article class="movie"><div class="poster">${m.emoji}</div><div class="movie-info"><h3>${m.title}</h3><span class="tag">${m.genre}</span><span class="tag">${m.rating}</span><p class="muted">${m.desc}<br>${m.duration} · ₹${m.price} per seat</p><button onclick="startBooking('${m.id}')">Book Now</button></div></article>`).join('');
+$('movieSelect').innerHTML=movies.map(m=>`<option value="${m.id}">${m.title}</option>`).join('');
+}
+function startBooking(id){$('movieSelect').value=id;showSection('booking');}
+function showKey(){return `${$('movieSelect').value}|${$('dateSelect').value}|${$('timeSelect').value}`}
+function bookedForShow(){return getBookings().filter(b=>b.showKey===showKey()).flatMap(b=>b.seats)}
+function renderSeats(){
+if(!$('dateSelect').value){let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('dateSelect').min=d.toISOString().slice(0,10);$('dateSelect').value=d.toISOString().slice(0,10)}
+const booked=bookedForShow();selectedSeats=selectedSeats.filter(s=>!booked.includes(s));
+$('seatGrid').innerHTML=Array.from({length:40},(_,i)=>{let seat=''+String.fromCharCode(65+Math.floor(i/8))+(i%8+1);let cls=booked.includes(seat)?'booked':selectedSeats.includes(seat)?'selected':'';return `<button class="seat ${cls}" ${booked.includes(seat)?'disabled':''} onclick="toggleSeat('${seat}')">${seat}</button>`}).join('');
+updateSummary();
+}
+function toggleSeat(seat){selectedSeats=selectedSeats.includes(seat)?selectedSeats.filter(s=>s!==seat):[...selectedSeats,seat];renderSeats()}
+function updateSummary(){if(!$('movieSelect').value)return;let m=movies.find(x=>x.id===$('movieSelect').value);$('selectedText').textContent=`${selectedSeats.length} seat(s) selected: ${selectedSeats.join(', ')||'None'}`;$('totalText').textContent=`Total: ₹${selectedSeats.length*m.price}`;}
+function confirmBooking(){
+const name=$('customerName').value.trim(),email=$('customerEmail').value.trim(),date=$('dateSelect').value;
+if(!name||!email||!email.includes('@'))return alert('Please enter your name and a valid email address.');
+if(!date||date<new Date().toISOString().slice(0,10))return alert('Please choose a valid show date.');
+if(!selectedSeats.length)return alert('Please select at least one seat.');
+const m=movies.find(x=>x.id===$('movieSelect').value),current=getBookings(),taken=current.filter(b=>b.showKey===showKey()).flatMap(b=>b.seats);
+if(selectedSeats.some(s=>taken.includes(s)))return alert('One or more seats have just been booked. Please select again.');
+const booking={id:'CB'+Date.now().toString().slice(-8),name,email,movie:m.title,date,time:$('timeSelect').value,seats:[...selectedSeats],total:selectedSeats.length*m.price,showKey:showKey(),created:new Date().toISOString()};
+current.unshift(booking);saveBookings(current);alert(`Booking confirmed! Your booking ID is ${booking.id}`);selectedSeats=[];showSection('history');
+}
+function renderHistory(){const items=getBookings();$('bookingHistory').innerHTML=items.length?items.map(b=>`<div class="booking"><strong>${b.movie}</strong><p class="muted">${b.date} · ${b.time}<br>Seats: ${b.seats.join(', ')} · Total: ₹${b.total}<br>Booking ID: ${b.id}<br>Name: ${b.name}</p><button class="secondary" onclick="cancelBooking('${b.id}')">Cancel Booking</button></div>`).join(''):'No bookings yet.'}
+function cancelBooking(id){if(!confirm('Cancel this booking?'))return;saveBookings(getBookings().filter(b=>b.id!==id));renderHistory()}
+renderMovies();renderSeats();
+</script>
+</body>
+</html>
